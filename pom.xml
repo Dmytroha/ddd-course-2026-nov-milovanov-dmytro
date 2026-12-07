@@ -84,7 +84,7 @@
             <configuration>
               <rules>
                 <requireJavaVersion><version>[25,26)</version></requireJavaVersion>
-                <requireMavenVersion><version>[4.0.0-rc-7,)</version></requireMavenVersion>
+                <requireMavenVersion><version>[3.9.11,4)</version></requireMavenVersion>
               </rules>
             </configuration>
           </execution>
