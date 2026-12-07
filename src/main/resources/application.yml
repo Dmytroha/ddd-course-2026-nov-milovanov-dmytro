@@ -4,10 +4,9 @@ server:
 spring:
   application:
     name: budget
-  data:
-    mongodb:
-      # Event store. Local default points at docker compose.
-      uri: ${MONGO_URI:mongodb://localhost:27017/budget}
+  mongodb:
+    # Event store. Local default points at docker compose. (Boot 4 property: spring.mongodb.uri)
+    uri: ${MONGO_URI:mongodb://localhost:27017/budget}
   datasource:
     # Read-model store. Driver needs the jdbc: prefix, so it is added here, not in the variable.
     url: jdbc:${POSTGRES_URL:postgresql://localhost:5432/budget}
