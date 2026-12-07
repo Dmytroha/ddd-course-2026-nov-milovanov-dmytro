@@ -2,27 +2,32 @@ package budget;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
-import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 /** Integration test: needs the docker compose / CI stack (MongoDB, PostgreSQL). */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class ApplicationIT {
 
-    @Autowired TestRestTemplate rest;
+    @LocalServerPort int port;
     @Autowired JdbcTemplate jdbc;
     @Autowired MongoTemplate mongo;
 
     @Test
-    void healthEndpointIsUpOnFullContext() {
-        ResponseEntity<String> r = rest.getForEntity("/health", String.class);
-        assertThat(r.getStatusCode().value()).isEqualTo(200);
-        assertThat(r.getBody()).contains("\"status\":\"UP\"");
+    void healthEndpointIsUpOnFullContext() throws Exception {
+        HttpResponse<String> r = HttpClient.newHttpClient().send(
+                HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/health")).build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(r.statusCode()).isEqualTo(200);
+        assertThat(r.body()).contains("\"status\":\"UP\"");
     }
 
     @Test

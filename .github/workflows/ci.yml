@@ -10,7 +10,7 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
-    container: maven:3.9.11-eclipse-temurin-21
+    container: eclipse-temurin:25-jdk
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
@@ -19,12 +19,12 @@ jobs:
           key: maven-${{ hashFiles('pom.xml') }}
           restore-keys: maven-
       - name: Build (no tests)
-        run: mvn -B -DskipTests package
+        run: ./mvnw -B -DskipTests package
 
   test:
     needs: build
     runs-on: ubuntu-latest
-    container: maven:3.9.11-eclipse-temurin-21
+    container: eclipse-temurin:25-jdk
     services:
       mongo:
         image: mongo:7.0.14
@@ -77,7 +77,7 @@ jobs:
           [ "$ready" = 1 ] || { echo "Services not ready after 150s"; exit 1; }
       - name: Run unit and integration tests
         # verify = surefire (*Test) + failsafe (*IT)
-        run: mvn -B verify
+        run: ./mvnw -B verify
       - name: Show test counts
         if: always()
         run: grep -h "tests=" target/surefire-reports/*.xml target/failsafe-reports/*.xml | head || true

@@ -6,9 +6,9 @@ Each context has `domain/`, `application/`, `api/`, `infrastructure/`. The entry
 ## Pinned versions
 | Tool | Version | Where pinned |
 |---|---|---|
-| Java | 21 (Temurin) | `.java-version`, `.tool-versions`, `pom.xml`, enforcer rule, CI image |
-| Maven | 3.9.11 | `.mvn/wrapper/maven-wrapper.properties`, `.tool-versions`, CI image |
-| Spring Boot | 3.4.5 | `pom.xml` |
+| Java | 25 (Temurin) | `.java-version`, `.tool-versions`, `pom.xml`, enforcer rule, CI image |
+| Maven | 4.0.0-rc-7 (4.0.0 final is not released yet) | `.mvn/wrapper/maven-wrapper.properties`, `.tool-versions`, CI image |
+| Spring Boot | 4.2.0 | `pom.xml` |
 | MongoDB / PostgreSQL / Kafka | 7.0.14 / 16.4 / cp-kafka 7.7.1 | `docker-compose.yml`, CI |
 
 ## Build, run, test
