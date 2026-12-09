@@ -28,7 +28,14 @@ jobs:
           set -euo pipefail
           # Safety net: only lab-NN branches are ever copied
           [[ "$BRANCH" =~ ^lab-[0-9]{2}$ ]] || { echo "Not a lab branch, skipping"; exit 0; }
-          echo "::add-mask::$GITLAB_TOKEN"
-          # GITLAB_REPO_URL like https://gitlab.com/group/ddd-course-2026-nov-milovanov-dmytro.git
-          REMOTE="${GITLAB_REPO_URL/https:\/\//https://${GITLAB_USERNAME}:${GITLAB_TOKEN}@}"
-          git push "$REMOTE" "refs/heads/${BRANCH}:refs/heads/${BRANCH}" --force
+          # Trim stray whitespace/newlines that often sneak into pasted secrets
+          URL="$(printf '%s' "$GITLAB_REPO_URL" | tr -d '[:space:]')"
+          USER="$(printf '%s' "$GITLAB_USERNAME" | tr -d '[:space:]')"
+          TOKEN="$(printf '%s' "$GITLAB_TOKEN" | tr -d '[:space:]')"
+          echo "::add-mask::$TOKEN"
+          [[ "$URL" =~ ^https://[^/]+/.+ ]] || { echo "GITLAB_REPO_URL must be an https:// URL (e.g. https://gitlab.com/group/repo.git)"; exit 1; }
+          [ -n "$USER" ] && [ -n "$TOKEN" ] || { echo "GITLAB_USERNAME or GITLAB_TOKEN is empty"; exit 1; }
+          # Send credentials as an HTTP header so the URL stays clean
+          AUTH="$(printf '%s:%s' "$USER" "$TOKEN" | base64 -w0)"
+          echo "::add-mask::$AUTH"
+          git -c "http.extraheader=Authorization: Basic ${AUTH}" push "$URL" "refs/heads/${BRANCH}:refs/heads/${BRANCH}" --force
