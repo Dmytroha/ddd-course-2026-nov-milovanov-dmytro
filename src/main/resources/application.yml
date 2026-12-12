@@ -1,0 +1,24 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: budget
+  mongodb:
+    # Event store. Local default points at docker compose. (Boot 4 property: spring.mongodb.uri)
+    uri: ${MONGO_URI:mongodb://localhost:27017/budget}
+  datasource:
+    # Read-model store. Driver needs the jdbc: prefix, so it is added here, not in the variable.
+    url: jdbc:${POSTGRES_URL:postgresql://localhost:5432/budget}
+    username: ${POSTGRES_USER:budget}
+    password: ${POSTGRES_PASSWORD:budget}   # local-development default only
+    hikari:
+      # Do not fail application startup if the database is briefly unavailable.
+      initialization-fail-timeout: -1
+  kafka:
+    # Local default is the EXTERNAL listener (host-side). Inside Docker/CI use kafka:9092.
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9094}
+    consumer:
+      # earliest is convenient for local development (replay from start). In production prefer
+      # "latest" or committed offsets so a new consumer group does not reprocess history.
+      auto-offset-reset: earliest

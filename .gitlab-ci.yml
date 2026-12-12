@@ -1,0 +1,86 @@
+# GitLab CI pipeline: mirrors .github/workflows/ci.yml (build, then verify
+# against MongoDB, PostgreSQL and Kafka started as job services).
+
+image: eclipse-temurin:25-jdk
+
+stages:
+  - build
+  - test
+
+variables:
+  MAVEN_OPTS: -Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository
+
+cache:
+  key:
+    files:
+      - pom.xml
+  paths:
+    - .m2/repository
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+
+build:
+  stage: build
+  script:
+    - ./mvnw -B -DskipTests package
+
+test:
+  stage: test
+  needs: [build]
+  services:
+    - name: mongo:7.0.14
+      alias: mongo
+    - name: postgres:16.4
+      alias: postgres
+      variables:
+        POSTGRES_DB: budget
+        POSTGRES_USER: budget
+        POSTGRES_PASSWORD: budget
+    - name: confluentinc/cp-kafka:7.7.1
+      alias: kafka
+      variables:
+        KAFKA_NODE_ID: "1"
+        KAFKA_PROCESS_ROLES: broker,controller
+        KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+        KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+        KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,EXTERNAL://0.0.0.0:9094,CONTROLLER://0.0.0.0:9093
+        KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:9094
+        KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+        KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+        KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+        KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+        KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+        CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+  variables:
+    MONGO_URI: mongodb://mongo:27017/budget
+    POSTGRES_URL: postgresql://postgres:5432/budget
+    POSTGRES_USER: budget
+    POSTGRES_PASSWORD: budget
+    KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+  script:
+    - |
+      probe() { timeout 2 bash -c "</dev/tcp/$1/$2" 2>/dev/null; }
+      ready=0
+      for i in $(seq 1 30); do
+        if probe mongo 27017 && probe postgres 5432 && probe kafka 9092; then
+          echo "All services ready!"; ready=1; break
+        fi
+        echo "Attempt $i/30 - waiting 5s..."
+        sleep 5
+      done
+      [ "$ready" = 1 ] || { echo "Services not ready after 150s"; exit 1; }
+    # verify = surefire (*Test) + failsafe (*IT)
+    - ./mvnw -B verify
+  after_script:
+    - grep -h "tests=" target/surefire-reports/*.xml target/failsafe-reports/*.xml | head || true
+  artifacts:
+    when: always
+    reports:
+      junit:
+        - target/surefire-reports/TEST-*.xml
+        - target/failsafe-reports/TEST-*.xml
