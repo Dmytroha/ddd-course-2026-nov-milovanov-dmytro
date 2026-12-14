@@ -26,8 +26,6 @@ curl -sf http://localhost:8080/health   # {"status":"UP"}
 ## Tests
 - `./mvnw test`: fast domain/application unit tests only (no Docker, no database). Everything tagged `integration` is excluded.
 - `./mvnw verify`: also runs the integration tests (failsafe, JUnit tag `integration`): `*IT` plus `AccountConcurrencyTest`.
-  Run only those: `./mvnw verify -DskipTests=false -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false`
-  (or simply run `AccountEventStoreIT` from the IDE).
 - Event-store integration tests run against a real, throwaway MongoDB. With Docker available they start a
   `mongo:7.0.14` container via Testcontainers; in CI (job container without a Docker socket) they use the CI
   MongoDB service with a random database name (`budget.support.MongoIntegrationTest`).
