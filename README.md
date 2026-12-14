@@ -1,6 +1,6 @@
 # Family Budget (budget)
 
-Modular monolith built with Domain-Driven Design. Bounded contexts: `accounts`, `budgets`, `transactions`, plus `shared` (Money, UserId).
+Modular monolith built with Domain-Driven Design. Bounded contexts: `accounts`, `budgets`, `transactions`, plus `shared` (Money, UserId, DomainEvent, AggregateRoot, StoredEvent; all in `shared/domain`).
 Each context has `domain/`, `application/`, `api/`, `infrastructure/`. The entry point `budget.BudgetApplication` sits at the project root.
 
 ## Pinned versions
@@ -24,7 +24,19 @@ curl -sf http://localhost:8080/health   # {"status":"UP"}
 `MONGO_URI` (mongodb://localhost:27017/budget), `POSTGRES_URL` (postgresql://localhost:5432/budget), `POSTGRES_USER` / `POSTGRES_PASSWORD` (budget / budget, local-dev defaults), `KAFKA_BOOTSTRAP_SERVERS` (localhost:9094).
 
 ## Tests
-Unit tests end in `Test` (surefire), integration tests in `IT` (failsafe, need running stack). CI runs both with `mvn verify`.
+- `./mvnw test`: fast domain/application unit tests only (no Docker, no database). Everything tagged `integration` is excluded.
+- `./mvnw verify`: also runs the integration tests (failsafe, JUnit tag `integration`): `*IT` plus `AccountConcurrencyTest`.
+  Run only those: `./mvnw verify -DskipTests=false -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false`
+  (or simply run `AccountEventStoreIT` from the IDE).
+- Event-store integration tests run against a real, throwaway MongoDB. With Docker available they start a
+  `mongo:7.0.14` container via Testcontainers; in CI (job container without a Docker socket) they use the CI
+  MongoDB service with a random database name (`budget.support.MongoIntegrationTest`).
+
+## Accounts (Lab 2)
+Event-sourced `Account` aggregate (`openAccount`, `deposit`, `withdraw`; state only changes through the private
+`apply`/`when` handlers), `AccountEventStoreRepository` port with a MongoDB implementation (`account_events`,
+unique index on `(aggregateId, sequenceNumber)`, application-side sequence numbers, `expectedVersion` optimistic
+concurrency), and `AccountService` (load -> execute -> save).
 
 ## CI
 `.github/workflows/ci.yml`: `build` job (package, skip tests) then `test` job (Mongo, Postgres, Kafka service containers, TCP readiness loop 30 x 5 s, then `mvn verify`). Maven repository is cached.
