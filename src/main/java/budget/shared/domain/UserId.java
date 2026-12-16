@@ -1,4 +1,4 @@
-package budget.shared;
+package budget.shared.domain;
 
 import java.util.Objects;
 
