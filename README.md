@@ -36,5 +36,17 @@ Event-sourced `Account` aggregate (`openAccount`, `deposit`, `withdraw`; state o
 unique index on `(aggregateId, sequenceNumber)`, application-side sequence numbers, `expectedVersion` optimistic
 concurrency), and `AccountService` (load -> execute -> save).
 
+## Accounts query model and REST API (Lab 3)
+CQRS cycle: `POST /accounts` -> `AccountService` (aggregate + MongoDB events) -> `AccountsProjectionHandler`
+(application, only depends on the `AccountProjectionStore` port) -> PostgreSQL `accounts_projection`
+(`db/schema.sql`, created at startup) -> `GET /accounts/{id}` -> `AccountQueryService` -> `AccountViews` port.
+One infrastructure adapter (`AccountProjectionAdapter`) implements both ports. The handler is idempotent
+(`last_sequence_number`, strict `<`, one atomic SQL statement). Endpoints: `POST /accounts`,
+`POST /accounts/{id}/deposit`, `POST /accounts/{id}/withdraw`, `GET /accounts/{id}`.
+Errors (one mapping in `shared/api/ApiExceptionHandler`, body `{"error","message"}`): 400 malformed input,
+404 not found, 409 concurrency conflict, 422 business rule (overdraw, non-positive amount, negative initial deposit).
+Integration tests start the app on a random port against real MongoDB and PostgreSQL
+(`budget.support.StoresIntegrationTest`: Testcontainers locally, CI services in CI).
+
 ## CI
 `.github/workflows/ci.yml`: `build` job (package, skip tests) then `test` job (Mongo, Postgres, Kafka service containers, TCP readiness loop 30 x 5 s, then `mvn verify`). Maven repository is cached.

@@ -12,14 +12,14 @@ import budget.accounts.domain.repository.AccountEventStoreRepository;
 import budget.shared.domain.Money;
 import budget.shared.domain.StoredEvent;
 import budget.shared.domain.UserId;
-import budget.support.MongoIntegrationTest;
+import budget.support.StoresIntegrationTest;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.mongodb.core.MongoTemplate;
 
 /** Full stack: real AccountService + real Mongo repository + real MongoDB. */
-class AccountEventStoreIT extends MongoIntegrationTest {
+class AccountEventStoreIT extends StoresIntegrationTest {
 
     @Autowired AccountService service;
     @Autowired AccountEventStoreRepository repository;

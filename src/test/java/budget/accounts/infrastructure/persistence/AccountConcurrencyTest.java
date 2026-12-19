@@ -11,13 +11,13 @@ import budget.shared.domain.ConcurrencyConflictException;
 import budget.shared.domain.Money;
 import budget.shared.domain.StoredEvent;
 import budget.shared.domain.UserId;
-import budget.support.MongoIntegrationTest;
+import budget.support.StoresIntegrationTest;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /** Optimistic concurrency against the real store (tagged integration: it needs MongoDB's unique index). */
-class AccountConcurrencyTest extends MongoIntegrationTest {
+class AccountConcurrencyTest extends StoresIntegrationTest {
 
     @Autowired AccountService service;
     @Autowired AccountEventStoreRepository repository;
