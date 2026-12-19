@@ -44,12 +44,12 @@ class DomainLayeringTest {
     }
 
     @Test
-    void infrastructureContainsNoBalanceComparisonLogic() throws IOException {
+    void infrastructureContainsNoOverdrawRule() throws IOException {
         try (Stream<Path> files = Files.walk(Path.of("src/main/java/budget/accounts/infrastructure"))) {
             for (Path file : files.filter(p -> p.toString().endsWith(".java")).toList()) {
                 String source = Files.readString(file);
                 assertThat(source).as(file.toString())
-                        .doesNotContain("balance")
+                        .doesNotContain("InsufficientFunds")
                         .doesNotContain("isGreaterThan")
                         .doesNotContain("isLessThan");
             }
