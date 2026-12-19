@@ -36,7 +36,8 @@ public abstract class ApiIntegrationTest extends StoresIntegrationTest {
     }
 
     protected static String json(HttpResponse<String> response, String path) {
-        return String.valueOf(JsonPath.read(response.body(), path));
+        Object value = JsonPath.read(response.body(), path);
+        return String.valueOf(value);
     }
 
     protected static BigDecimal number(HttpResponse<String> response, String path) {
