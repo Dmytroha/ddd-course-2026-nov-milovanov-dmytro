@@ -15,6 +15,11 @@ spring:
     hikari:
       # Do not fail application startup if the database is briefly unavailable.
       initialization-fail-timeout: -1
+  sql:
+    init:
+      # Creates the read-model table (idempotent script), see db/schema.sql.
+      mode: always
+      schema-locations: classpath:db/schema.sql
   kafka:
     # Local default is the EXTERNAL listener (host-side). Inside Docker/CI use kafka:9092.
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9094}

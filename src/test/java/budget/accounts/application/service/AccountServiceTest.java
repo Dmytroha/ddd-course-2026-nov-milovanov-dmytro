@@ -3,6 +3,8 @@ package budget.accounts.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import budget.accounts.application.AccountsProjectionHandler;
+import budget.accounts.application.port.out.AccountProjectionStore;
 import budget.accounts.domain.Account;
 import budget.accounts.domain.AccountId;
 import budget.accounts.domain.AccountNotFoundException;
@@ -13,6 +15,7 @@ import budget.shared.domain.DomainEvent;
 import budget.shared.domain.Money;
 import budget.shared.domain.StoredEvent;
 import budget.shared.domain.UserId;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -23,7 +26,8 @@ import org.junit.jupiter.api.Test;
 class AccountServiceTest {
 
     private final InMemoryStore store = new InMemoryStore();
-    private final AccountService service = new AccountService(store);
+    private final RecordingProjectionStore projection = new RecordingProjectionStore();
+    private final AccountService service = new AccountService(store, new AccountsProjectionHandler(projection));
 
     @Test
     void createDepositWithdrawLeaveAConsistentReplayableHistory() {
@@ -84,6 +88,41 @@ class AccountServiceTest {
 
         assertThat(store.touchedStreams).containsExactly(a.value());
         assertThat(store.loadEvents(b)).hasSize(1);
+    }
+
+    @Test
+    void everySavedEventIsHandedToTheProjectionHandlerOnceInOrder() {
+        AccountId id = service.createAccount(new UserId("u"), Money.of(10));
+        service.depositToAccount(id, Money.of(5));
+        service.withdrawFromAccount(id, Money.of(3));
+
+        assertThat(projection.calls).containsExactly(
+                "insert:" + id.value() + ":1", "apply:" + id.value() + ":2", "apply:" + id.value() + ":3");
+    }
+
+    @Test
+    void rejectedCommandDoesNotReachTheProjection() {
+        AccountId id = service.createAccount(new UserId("u"), Money.of(10));
+        projection.calls.clear();
+
+        assertThatThrownBy(() -> service.withdrawFromAccount(id, Money.of(11)))
+                .isInstanceOf(InsufficientFundsException.class);
+
+        assertThat(projection.calls).isEmpty();
+    }
+
+    private static final class RecordingProjectionStore implements AccountProjectionStore {
+        final List<String> calls = new ArrayList<>();
+
+        @Override
+        public void insertIfAbsent(AccountId id, UserId owner, Money balance, Instant createdDate, long seq) {
+            calls.add("insert:" + id.value() + ":" + seq);
+        }
+
+        @Override
+        public void applyIfNewer(AccountId id, Money delta, long seq) {
+            calls.add("apply:" + id.value() + ":" + seq);
+        }
     }
 
     /** Honours expectedVersion like the real store does. */
