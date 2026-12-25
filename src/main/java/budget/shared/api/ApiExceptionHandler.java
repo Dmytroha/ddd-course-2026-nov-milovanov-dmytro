@@ -2,6 +2,7 @@ package budget.shared.api;
 
 import budget.accounts.domain.AccountNotFoundException;
 import budget.accounts.domain.InsufficientFundsException;
+import budget.budgets.domain.BudgetNotFoundException;
 import budget.shared.domain.ConcurrencyConflictException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -33,6 +34,11 @@ public class ApiExceptionHandler {
     @ExceptionHandler(AccountNotFoundException.class)
     ResponseEntity<ApiError> accountNotFound(AccountNotFoundException e) {
         return body(HttpStatus.NOT_FOUND, "account-not-found", e.getMessage());
+    }
+
+    @ExceptionHandler(BudgetNotFoundException.class)
+    ResponseEntity<ApiError> budgetNotFound(BudgetNotFoundException e) {
+        return body(HttpStatus.NOT_FOUND, "budget-not-found", e.getMessage());
     }
 
     @ExceptionHandler(ConcurrencyConflictException.class)
